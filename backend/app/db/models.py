@@ -1,4 +1,8 @@
-"""SQLAlchemy 2.0 ORM models for Student's Own AI."""
+"""SQLAlchemy 2.0 ORM models for Student's Own AI.
+
+Document chunk embeddings use ``Vector(768)`` with cosine similarity; all Gemini
+embedding calls must pass ``output_dimensionality=768`` to match this column.
+"""
 
 import uuid
 from datetime import datetime
@@ -9,6 +13,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -18,8 +23,10 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.constants import (
+    SUPPORTED_DOCUMENT_STATUSES,
     SUPPORTED_EXPLANATION_DIFFICULTIES,
     SUPPORTED_LANGUAGES,
+    SUPPORTED_MESSAGE_ROLES,
     SUPPORTED_PAHADI_DIALECTS,
 )
 from app.db.base import Base, TimestampMixin
@@ -37,7 +44,7 @@ class User(TimestampMixin, Base):
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
     firebase_uid: Mapped[str] = mapped_column(
-        String(128), unique=True, index=True, nullable=False
+        String(128), unique=True, nullable=False
     )
     email: Mapped[str | None] = mapped_column(String(255), unique=True, nullable=True)
     display_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
@@ -123,6 +130,12 @@ class Chapter(TimestampMixin, Base):
 
 class Document(TimestampMixin, Base):
     __tablename__ = "documents"
+    __table_args__ = (
+        CheckConstraint(
+            f"status IN {_sql_in_list(SUPPORTED_DOCUMENT_STATUSES)}",
+            name="ck_documents_status",
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
@@ -143,6 +156,14 @@ class Document(TimestampMixin, Base):
 
 class DocumentChunk(TimestampMixin, Base):
     __tablename__ = "document_chunks"
+    __table_args__ = (
+        Index(
+            "ix_document_chunks_embedding_hnsw",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
@@ -183,6 +204,12 @@ class Conversation(TimestampMixin, Base):
 
 class Message(TimestampMixin, Base):
     __tablename__ = "messages"
+    __table_args__ = (
+        CheckConstraint(
+            f"role IN {_sql_in_list(SUPPORTED_MESSAGE_ROLES)}",
+            name="ck_messages_role",
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
@@ -230,6 +257,10 @@ class Quiz(TimestampMixin, Base):
             f"language IN {_sql_in_list(SUPPORTED_LANGUAGES)}",
             name="ck_quizzes_language",
         ),
+        CheckConstraint(
+            f"difficulty IN {_sql_in_list(SUPPORTED_EXPLANATION_DIFFICULTIES)}",
+            name="ck_quizzes_difficulty",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -269,6 +300,12 @@ class QuizQuestion(TimestampMixin, Base):
 
 class QuizResult(TimestampMixin, Base):
     __tablename__ = "quiz_results"
+    __table_args__ = (
+        CheckConstraint(
+            "score >= 0 AND total_questions > 0 AND score <= total_questions",
+            name="ck_quiz_results_score_bounds",
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
@@ -286,6 +323,12 @@ class QuizResult(TimestampMixin, Base):
 
 class StudySession(TimestampMixin, Base):
     __tablename__ = "study_sessions"
+    __table_args__ = (
+        CheckConstraint(
+            "duration_minutes >= 0",
+            name="ck_study_sessions_duration_non_negative",
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
@@ -305,6 +348,12 @@ class StudySession(TimestampMixin, Base):
 
 class StudyGoal(TimestampMixin, Base):
     __tablename__ = "study_goals"
+    __table_args__ = (
+        CheckConstraint(
+            "target_minutes_per_day > 0",
+            name="ck_study_goals_target_positive",
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4

@@ -130,6 +130,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 12),
                     DropdownMenu<PahadiDialect>(
+                      key: ValueKey(settings.language),
                       expandedInsets: EdgeInsets.zero,
                       initialSelection: settings.pahadiDialect,
                       dropdownMenuEntries: PahadiDialect.values

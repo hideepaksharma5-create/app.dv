@@ -26,7 +26,7 @@ PostgreSQL + pgvector
 Feature-first architecture with strict separation between pure domain, data, and UI/presentation:
 
 - `app/` — Root `StudentsOwnAiApp` (`app.dart`) and adaptive navigation `AppShell` (`app_shell.dart`, `PopScope` Android back-button handling, `NavigationBar` < 720px / `NavigationRail` >= 720px).
-- `core/` — Cross-feature `AppStrings` localization (`en`, `hi`), `AppColors`, and Material 3 `AppTheme`.
+- `core/` — Cross-feature `AppConfig`, `ApiClient`, `apiClientProvider`, `AppStrings` localization (`en`, `hi`), `AppColors`, and Material 3 `AppTheme`.
 - `shared/widgets/` — Reusable UI components (`EmptyStateCard`).
 - `features/`
   - `home/` — Responsive dashboard (`HomeDashboardScreen`, `BrandHeader`, `AskAiBar`, `ProgressSummaryCard`).

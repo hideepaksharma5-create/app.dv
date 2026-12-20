@@ -21,6 +21,7 @@ class BrandHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
 
     return Card(
       color: colorScheme.primaryContainer.withValues(alpha: 0.45),
@@ -97,9 +98,11 @@ class BrandHeader extends StatelessWidget {
                     const SizedBox(width: 8),
                     IconButton.filledTonal(
                       onPressed: onThemeToggle,
-                      tooltip: strings.themeModeTitle,
+                      tooltip: isDark
+                          ? strings.switchToLightThemeTooltip
+                          : strings.switchToDarkThemeTooltip,
                       icon: Icon(
-                        settings.themePreference == AppThemePreference.dark
+                        isDark
                             ? Icons.light_mode_rounded
                             : Icons.dark_mode_rounded,
                       ),

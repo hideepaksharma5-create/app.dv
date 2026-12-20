@@ -15,3 +15,12 @@ SUPPORTED_EXPLANATION_DIFFICULTIES: tuple[str, ...] = (
     "intermediate",
     "advanced",
 )
+
+SUPPORTED_MESSAGE_ROLES: tuple[str, ...] = ("user", "assistant", "system")
+
+SUPPORTED_DOCUMENT_STATUSES: tuple[str, ...] = (
+    "uploaded",
+    "processing",
+    "ready",
+    "failed",
+)

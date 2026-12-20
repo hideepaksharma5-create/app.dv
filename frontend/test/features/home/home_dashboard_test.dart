@@ -64,5 +64,11 @@ void main() {
     expect(find.text('Question carried from dashboard:'), findsOneWidget);
     expect(find.text('What is an Operating System?'), findsOneWidget);
     expect(find.text('Ready for Study Connection'), findsOneWidget);
+
+    await tester.tap(find.text('Clear'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('What is an Operating System?'), findsNothing);
+    expect(find.text('Question carried from dashboard:'), findsNothing);
   });
 }

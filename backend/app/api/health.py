@@ -23,9 +23,12 @@ async def health_check(
 
 
 @router.get("/health/ready", response_model=ReadinessResponse)
-async def readiness_check(response: Response) -> ReadinessResponse:
+async def readiness_check(
+    response: Response,
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> ReadinessResponse:
     """Verify PostgreSQL connectivity and pgvector extension readiness."""
-    readiness = await check_database_readiness()
+    readiness = await check_database_readiness(settings)
     if not (readiness.database_connected and readiness.pgvector_enabled):
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     return readiness

@@ -1,6 +1,7 @@
 """Student profile persistence service."""
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import AuthenticatedUser
@@ -18,22 +19,38 @@ async def _get_or_create_user(
         select(User).where(User.firebase_uid == auth_user.uid)
     )
     user = result.scalar_one_or_none()
-    if user is None:
-        user = User(
-            firebase_uid=auth_user.uid,
-            email=auth_user.email,
-            display_name=auth_user.name,
+    if user is not None:
+        return user
+
+    user = User(
+        firebase_uid=auth_user.uid,
+        email=auth_user.email,
+        display_name=auth_user.name,
+    )
+    try:
+        async with db.begin_nested():
+            db.add(user)
+            await db.flush()
+        return user
+    except IntegrityError:
+        result = await db.execute(
+            select(User).where(User.firebase_uid == auth_user.uid)
         )
-        db.add(user)
-        await db.flush()
-    return user
+        existing = result.scalar_one()
+        return existing
 
 
 async def get_student_profile(
     db: AsyncSession, auth_user: AuthenticatedUser
 ) -> StudentProfileResponse:
-    """Fetch or return default profile for the authenticated student."""
-    user = await _get_or_create_user(db, auth_user)
+    """Fetch the authenticated student's profile without mutating the database."""
+    user_result = await db.execute(
+        select(User).where(User.firebase_uid == auth_user.uid)
+    )
+    user = user_result.scalar_one_or_none()
+    if user is None:
+        return StudentProfileResponse(uid=auth_user.uid)
+
     result = await db.execute(
         select(StudentProfile).where(StudentProfile.user_id == user.id)
     )
@@ -45,9 +62,9 @@ async def get_student_profile(
         uid=auth_user.uid,
         education_level=profile.education_level,
         course_or_class=profile.course_or_class,
-        preferred_language=profile.preferred_language,  # type: ignore[arg-type]
-        pahadi_dialect=profile.pahadi_dialect,  # type: ignore[arg-type]
-        explanation_difficulty=profile.explanation_difficulty,  # type: ignore[arg-type]
+        preferred_language=profile.preferred_language,
+        pahadi_dialect=profile.pahadi_dialect,
+        explanation_difficulty=profile.explanation_difficulty,
         learning_goals=profile.learning_goals,
     )
 
@@ -80,8 +97,8 @@ async def upsert_student_profile(
         uid=auth_user.uid,
         education_level=profile.education_level,
         course_or_class=profile.course_or_class,
-        preferred_language=profile.preferred_language,  # type: ignore[arg-type]
-        pahadi_dialect=profile.pahadi_dialect,  # type: ignore[arg-type]
-        explanation_difficulty=profile.explanation_difficulty,  # type: ignore[arg-type]
+        preferred_language=profile.preferred_language,
+        pahadi_dialect=profile.pahadi_dialect,
+        explanation_difficulty=profile.explanation_difficulty,
         learning_goals=profile.learning_goals,
     )

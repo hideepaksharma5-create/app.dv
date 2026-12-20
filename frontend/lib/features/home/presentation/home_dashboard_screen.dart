@@ -37,8 +37,8 @@ class HomeDashboardScreen extends ConsumerWidget {
                 ref.read(appSettingsProvider.notifier).setLanguage(lang);
               },
               onThemeToggle: () {
-                final nextPreference =
-                    settings.themePreference == AppThemePreference.dark
+                final isDark = theme.brightness == Brightness.dark;
+                final nextPreference = isDark
                     ? AppThemePreference.light
                     : AppThemePreference.dark;
                 ref

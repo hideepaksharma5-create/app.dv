@@ -25,7 +25,6 @@ class ModuleWorkspaceScreen extends ConsumerWidget {
 
     final module = ModuleCatalog.modules.firstWhere(
       (item) => item.id == moduleId,
-      orElse: () => ModuleCatalog.modules.first,
     );
 
     final capabilities = strings.moduleCapabilities(module);
@@ -103,11 +102,25 @@ class ModuleWorkspaceScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        strings.draftQuestionLabel,
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              strings.draftQuestionLabel,
+                              style: theme.textTheme.labelLarge?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          TextButton.icon(
+                            onPressed: () {
+                              ref.read(tutorDraftProvider.notifier).clear();
+                            },
+                            icon: const Icon(Icons.close_rounded, size: 18),
+                            label: Text(strings.clearDraftLabel),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 6),
                       Text(draftQuestion, style: theme.textTheme.bodyLarge),

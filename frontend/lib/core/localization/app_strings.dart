@@ -113,6 +113,10 @@ class AppStrings {
   }
 
   String get themeModeTitle => isHindi ? 'ऐप थीम' : 'Appearance Theme';
+  String get switchToLightThemeTooltip =>
+      isHindi ? 'लाइट थीम चुनें' : 'Switch to light theme';
+  String get switchToDarkThemeTooltip =>
+      isHindi ? 'डार्क थीम चुनें' : 'Switch to dark theme';
   String get themeSystem => isHindi ? 'सिस्टम' : 'System';
   String get themeLight => isHindi ? 'लाइट' : 'Light';
   String get themeDark => isHindi ? 'डार्क' : 'Dark';
@@ -127,6 +131,8 @@ class AppStrings {
   String get draftQuestionLabel => isHindi
       ? 'डैशबोर्ड से भेजा गया प्रश्न:'
       : 'Question carried from dashboard:';
+
+  String get clearDraftLabel => isHindi ? 'साफ़ करें' : 'Clear';
 
   String get plannedCapabilitiesTitle =>
       isHindi ? 'मुख्य सुविधाएँ' : 'Module Capabilities';

@@ -65,11 +65,10 @@ class AppShell extends ConsumerWidget {
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
         final notifier = ref.read(navigationProvider.notifier);
-        if (navState.selectedModule != null) {
-          notifier.clearModuleSelection();
-        }
         if (navState.tab != DashboardTab.home) {
           notifier.selectTab(DashboardTab.home);
+        } else if (navState.selectedModule != null) {
+          notifier.clearModuleSelection();
         }
       },
       child: LayoutBuilder(

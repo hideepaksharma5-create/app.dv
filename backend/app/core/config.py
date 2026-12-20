@@ -1,6 +1,7 @@
 """Application settings loaded from environment variables and .env."""
 
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -46,11 +47,19 @@ class Settings(BaseSettings):
         ]
 
     @property
+    def cors_origin_regex(self) -> str | None:
+        if self.app_env == "development":
+            return r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$"
+        return None
+
+    @property
     def is_firebase_configured(self) -> bool:
-        return (
-            bool(self.firebase_project_id)
-            and self.firebase_project_id != "CHANGE_ME"
-        )
+        if not self.firebase_project_id or self.firebase_project_id == "CHANGE_ME":
+            return False
+        cred_path = self.google_application_credentials.strip()
+        if cred_path and cred_path != "CHANGE_ME":
+            return Path(cred_path).is_file()
+        return True
 
 
 @lru_cache

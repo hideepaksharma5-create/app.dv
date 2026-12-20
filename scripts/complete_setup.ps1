@@ -39,6 +39,18 @@ function Invoke-Native {
     }
 }
 
+function Write-Utf8NoBom {
+    param(
+        [Parameter(Mandatory)]
+        [string]$Path,
+        [Parameter(Mandatory)]
+        [string[]]$Lines
+    )
+    $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+    $content = ($Lines -join "`n") + "`n"
+    [System.IO.File]::WriteAllText($Path, $content, $utf8NoBom)
+}
+
 function Add-CheckResult {
     param(
         [string]$Check,
@@ -111,7 +123,7 @@ try {
                 $envLines[$i] = "DATABASE_URL=$newDbUrl"
             }
         }
-        Set-Content -Path $EnvPath -Value $envLines -Encoding UTF8
+        Write-Utf8NoBom -Path $EnvPath -Lines $envLines.ToArray()
         $envMap = Read-EnvMap -Path $EnvPath
     }
 
@@ -289,8 +301,9 @@ else {
         if ($LASTEXITCODE -ne 0) {
             throw "pip freeze exited with code $LASTEXITCODE"
         }
-        Set-Content -Path $LockFile -Value $freezeOut -Encoding UTF8
-        $pkgCount = @($freezeOut).Count
+        $freezeLines = @($freezeOut | ForEach-Object { $_.ToString() })
+        Write-Utf8NoBom -Path $LockFile -Lines $freezeLines
+        $pkgCount = $freezeLines.Count
         Add-CheckResult -Check "backend\requirements.lock.txt" -Status "PASS" -Details "Wrote $pkgCount pinned packages to backend\requirements.lock.txt"
     }
     catch {
@@ -339,11 +352,20 @@ else {
 Push-Location $RepoRoot
 try {
     $gitStatusLines = @(& git status --porcelain)
-    $forbiddenPattern = '(^|[\\/])(\.env(\..*)?|\.venv|uploads|build)([\\/]|$)|(\.pem|\.key|\.jks|\.keystore)$|firebase-adminsdk.*\.json$'
+    $forbiddenPattern = '(^|[\\/])(\.env(\..*)?|\.venv|uploads|build|google-services\.json|GoogleService-Info\.plist)([\\/]|$)|(\.pem|\.key|\.jks|\.keystore)$|firebase-adminsdk.*\.json$'
     $secretHits = @(
         $gitStatusLines | Where-Object {
-            $pathPart = $_.Substring(3).Trim('"')
-            ($pathPart -notmatch '\.env\.example$') -and ($pathPart -match $forbiddenPattern)
+            $rawPath = $_.Substring(3).Trim('"')
+            $pathsToCheck = if ($rawPath -match ' -> ') { $rawPath -split ' -> ' } else { @($rawPath) }
+            $matched = $false
+            foreach ($p in $pathsToCheck) {
+                $cleanPath = $p.Trim('"')
+                if (($cleanPath -notmatch '\.env\.example$') -and ($cleanPath -match $forbiddenPattern)) {
+                    $matched = $true
+                    break
+                }
+            }
+            $matched
         }
     )
 

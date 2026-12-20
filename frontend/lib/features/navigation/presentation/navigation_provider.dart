@@ -49,10 +49,7 @@ class NavigationNotifier extends Notifier<NavigationState> {
           selectedModule: LearningModuleId.progressTracker,
         );
       case LearningModuleId.personalizedLearning:
-        state = const NavigationState(
-          tab: DashboardTab.profile,
-          selectedModule: LearningModuleId.personalizedLearning,
-        );
+        state = const NavigationState(tab: DashboardTab.profile);
       case LearningModuleId.questionGenerator:
       case LearningModuleId.smartNotes:
       case LearningModuleId.voiceTeacher:

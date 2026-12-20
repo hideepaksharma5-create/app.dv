@@ -34,6 +34,15 @@ def get_session_factory() -> async_sessionmaker[AsyncSession]:
     )
 
 
+async def dispose_engine() -> None:
+    """Dispose the cached database engine during application shutdown."""
+    if get_engine.cache_info().currsize > 0:
+        engine = get_engine()
+        await engine.dispose()
+        get_session_factory.cache_clear()
+        get_engine.cache_clear()
+
+
 async def get_db() -> AsyncIterator[AsyncSession]:
     """FastAPI dependency yielding a scoped async database session."""
     session_factory = get_session_factory()
