@@ -1,77 +1,64 @@
 # Student's Own AI
 
-An AI-powered education platform for **Android** and **Web** supporting **Hindi**, **English**, and carefully separated **Pahadi dialects** (Shimla-region Pahari, Mandeali, Kangri, Kullui, and Sirmauri).
+An AI-powered education platform for **Android** and **Web** supporting **Hindi**, **English**, and carefully separated **Pahadi dialects** (`shimla_pahari`, `mandeali`, `kangri`, `kullui`, and `sirmauri`).
 
-> **Current Status:** Phase 1 — Environment and Project Foundation. See [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) for full details.
+> See [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) for current verification status and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for system design.
 
 ---
 
-## Planned Folder Structure
+## Project Structure
 
 ```text
 c:\app.dv\
-├── frontend/          # Flutter (Android + Web) application
-├── backend/           # Python + FastAPI + PostgreSQL/pgvector API
-├── docs/              # Status, architecture, API, database, testing, deployment docs
+├── frontend/                     # Flutter (Android + Web) feature-first app
+│   ├── lib/
+│   │   ├── app/                  # StudentsOwnAiApp + AppShell (PopScope + responsive nav)
+│   │   ├── core/                 # AppStrings, AppColors, AppTheme
+│   │   ├── shared/widgets/       # Shared UI components
+│   │   └── features/             # home, modules, navigation, settings, tutor
+│   └── test/features/            # Feature-organized Flutter widget tests
+├── backend/                      # Python + FastAPI + PostgreSQL/pgvector API
+│   ├── app/                      # api/, core/, db/, schemas/, services/
+│   ├── alembic/                  # Database migrations (0001_initial_schema.py)
+│   ├── tests/                    # pytest health & contract tests
+│   ├── Dockerfile                # Non-root container image
+│   └── docker-compose.yml        # PostgreSQL 16 + pgvector service
+├── docs/                         # Architecture, API client, Android/Git, and Status docs
+├── .github/workflows/ci.yml      # Automated Flutter + Python CI checks
+├── .editorconfig
 ├── .gitignore
+├── LICENSE
 └── README.md
 ```
 
 ---
 
-## Phase 1: Windows 11 Setup Guide (For Beginners)
+## Quick Verification Commands (Windows 11 PowerShell)
 
-Run the following commands in a **new PowerShell window** (outside VS Code, or restart VS Code after installing so `PATH` refreshes).
-
-### 1. Install Python 3.12
+### Frontend (`c:\app.dv\frontend`)
 ```powershell
-winget install --id Python.Python.3.12 -e --source winget
-```
-Verify in a **new** PowerShell window:
-```powershell
-python --version
-pip --version
+flutter pub get
+dart format lib test
+dart format --output=none --set-exit-if-changed lib test
+flutter analyze
+flutter test
+flutter build web
 ```
 
-### 2. Install Git (Already Installed)
-Verify:
+### Backend (`c:\app.dv\backend`)
 ```powershell
-git --version
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt -r requirements-dev.txt
+Copy-Item .env.example .env
+python -m compileall app tests alembic
+ruff check app tests alembic
+pytest
 ```
 
-### 3. Install Flutter SDK (includes Dart)
-Option A — Using `winget`:
+### Database & Local API (`c:\app.dv\backend`, requires Docker Desktop running)
 ```powershell
-winget install --id Google.Flutter -e --source winget
+docker compose up -d db
+alembic upgrade head
+uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
-Option B — Manual ZIP install (if preferred):
-1. Download the stable Windows Flutter SDK ZIP from https://docs.flutter.dev/get-started/install/windows/mobile
-2. Extract it to `C:\flutter` (do not put it inside `C:\Program Files\`).
-3. Add `C:\flutter\bin` to your User `PATH` environment variable.
-
-Verify in a **new** PowerShell window:
-```powershell
-flutter --version
-dart --version
-```
-
-### 4. Install Android Studio & Android SDK Tools
-```powershell
-winget install --id Google.AndroidStudio -e --source winget
-```
-Then open **Android Studio** once and complete the **Setup Wizard** so it installs:
-- Android SDK Platform
-- Android SDK Platform-Tools (`adb`)
-- Android SDK Build-Tools
-- Android Emulator (optional if testing on a real Android phone via USB debugging)
-
-Accept Android licenses:
-```powershell
-flutter doctor --android-licenses
-flutter doctor -v
-```
-
-### 5. Install VS Code Extensions
-Inside VS Code, install:
-- **Flutter** (`Dart-Code.flutter`) — automatically installs the Dart extension
-- **Python** (`ms-python.python`)

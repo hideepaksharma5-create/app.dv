@@ -1,21 +1,19 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:students_own_ai/core/theme/app_colors.dart';
 
 /// Application color tokens and Material 3 light/dark themes.
 class AppTheme {
   AppTheme._();
 
-  static const Color _seedColor = Color(0xFF1B6B52);
-  static const Color _secondaryColor = Color(0xFF2B5B84);
-
   static ThemeData light() {
     final colorScheme = ColorScheme.fromSeed(
-      seedColor: _seedColor,
-      secondary: _secondaryColor,
+      seedColor: AppColors.primarySeed,
+      secondary: AppColors.secondarySeed,
       brightness: Brightness.light,
     );
 
     return _baseTheme(colorScheme).copyWith(
-      scaffoldBackgroundColor: const Color(0xFFF6F8F7),
+      scaffoldBackgroundColor: AppColors.lightScaffoldBackground,
       cardTheme: CardThemeData(
         elevation: 0,
         color: colorScheme.surface,
@@ -31,8 +29,8 @@ class AppTheme {
 
   static ThemeData dark() {
     final colorScheme = ColorScheme.fromSeed(
-      seedColor: _seedColor,
-      secondary: _secondaryColor,
+      seedColor: AppColors.primarySeed,
+      secondary: AppColors.secondarySeed,
       brightness: Brightness.dark,
     );
 
