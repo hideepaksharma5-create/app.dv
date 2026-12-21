@@ -187,6 +187,10 @@ class Conversation(TimestampMixin, Base):
             f"language IN {_sql_in_list(SUPPORTED_LANGUAGES)}",
             name="ck_conversations_language",
         ),
+        CheckConstraint(
+            f"difficulty IN {_sql_in_list(SUPPORTED_EXPLANATION_DIFFICULTIES)}",
+            name="ck_conversations_difficulty",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -199,7 +203,45 @@ class Conversation(TimestampMixin, Base):
         UUID(as_uuid=True), ForeignKey("subjects.id", ondelete="SET NULL"), nullable=True
     )
     title: Mapped[str] = mapped_column(String(200), nullable=False)
+    subject: Mapped[str | None] = mapped_column(String(120), nullable=True)
     language: Mapped[str] = mapped_column(String(16), default="en", nullable=False)
+    difficulty: Mapped[str] = mapped_column(
+        String(24), default="beginner", nullable=False
+    )
+
+
+class AIUsageLog(TimestampMixin, Base):
+    __tablename__ = "ai_usage_logs"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('success', 'error', 'cancelled', 'timeout')",
+            name="ck_ai_usage_logs_status",
+        ),
+        CheckConstraint(
+            "prompt_tokens >= 0 AND completion_tokens >= 0 AND latency_ms >= 0",
+            name="ck_ai_usage_logs_non_negative",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    conversation_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("conversations.id", ondelete="SET NULL"),
+        index=True,
+        nullable=True,
+    )
+    request_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    provider: Mapped[str] = mapped_column(String(32), nullable=False)
+    model_name: Mapped[str] = mapped_column(String(80), nullable=False)
+    prompt_tokens: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    completion_tokens: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    latency_ms: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    status: Mapped[str] = mapped_column(String(24), default="success", nullable=False)
 
 
 class Message(TimestampMixin, Base):

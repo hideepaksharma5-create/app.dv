@@ -4,33 +4,27 @@ import 'package:material_ui/material_ui.dart';
 import 'package:students_own_ai/app/app.dart';
 
 void main() {
-  testWidgets('Dashboard renders branding, honest progress, and modules', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(const ProviderScope(child: StudentsOwnAiApp()));
+  testWidgets(
+    'Dashboard renders active AI Study Tutor, recent state, and prioritized roadmap',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(const ProviderScope(child: StudentsOwnAiApp()));
 
-    expect(find.text("Student's Own AI"), findsOneWidget);
-    expect(find.text('Welcome, Student!'), findsOneWidget);
-    expect(find.text('Your Study Progress'), findsOneWidget);
-    expect(find.text('0 min'), findsOneWidget);
+      expect(find.text("Student's Own AI"), findsOneWidget);
+      expect(find.text('Welcome, Student!'), findsOneWidget);
+      expect(find.text('AI Study Tutor'), findsAtLeastNWidgets(1));
+      expect(find.text('Start studying'), findsOneWidget);
 
-    await tester.scrollUntilVisible(
-      find.text('AI Study Tutor'),
-      250,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('AI Study Tutor'), findsOneWidget);
-    expect(find.text('PDF Learning Studio'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Upcoming Roadmap (Planned)'),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Upcoming Roadmap (Planned)'), findsOneWidget);
+      expect(find.text('1. Notes & PDF Learning Studio'), findsOneWidget);
+    },
+  );
 
-    await tester.scrollUntilVisible(
-      find.text('No recent activity yet'),
-      250,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('No recent activity yet'), findsOneWidget);
-  });
-
-  testWidgets('Language toggle switches dashboard labels and units to Hindi', (
+  testWidgets('Language toggle switches focused dashboard labels to Hindi', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const ProviderScope(child: StudentsOwnAiApp()));
@@ -39,17 +33,17 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('नमस्ते, विद्यार्थी!'), findsOneWidget);
-    expect(find.text('0 मिनट'), findsOneWidget);
+    expect(find.text('बातचीत शुरू करें'), findsOneWidget);
 
     await tester.scrollUntilVisible(
-      find.text('मुख्य शिक्षण मॉड्यूल'),
+      find.text('आगामी रोडमैप (योजनाबद्ध)'),
       250,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('मुख्य शिक्षण मॉड्यूल'), findsOneWidget);
+    expect(find.text('आगामी रोडमैप (योजनाबद्ध)'), findsOneWidget);
   });
 
-  testWidgets('Ask-AI bar routes draft question to AI Tutor workspace', (
+  testWidgets('Ask-AI bar routes to Tutor auth gate when signed out', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const ProviderScope(child: StudentsOwnAiApp()));
@@ -58,17 +52,10 @@ void main() {
       find.byType(TextField),
       'What is an Operating System?',
     );
-    await tester.tap(find.text('Open Tutor'));
+    await tester.tap(find.text('Ask Tutor'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Question carried from dashboard:'), findsOneWidget);
-    expect(find.text('What is an Operating System?'), findsOneWidget);
-    expect(find.text('Ready for Study Connection'), findsOneWidget);
-
-    await tester.tap(find.text('Clear'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('What is an Operating System?'), findsNothing);
-    expect(find.text('Question carried from dashboard:'), findsNothing);
+    expect(find.text('Sign in to AI Study Tutor'), findsOneWidget);
+    expect(find.text('Sign in'), findsOneWidget);
   });
 }

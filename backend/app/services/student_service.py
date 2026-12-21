@@ -1,53 +1,22 @@
 """Student profile persistence service."""
 
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import AuthenticatedUser
-from app.db.models import StudentProfile, User
+from app.db.models import StudentProfile
 from app.schemas.student import (
     StudentProfileResponse,
     StudentProfileUpdateRequest,
 )
-
-
-async def _get_or_create_user(
-    db: AsyncSession, auth_user: AuthenticatedUser
-) -> User:
-    result = await db.execute(
-        select(User).where(User.firebase_uid == auth_user.uid)
-    )
-    user = result.scalar_one_or_none()
-    if user is not None:
-        return user
-
-    user = User(
-        firebase_uid=auth_user.uid,
-        email=auth_user.email,
-        display_name=auth_user.name,
-    )
-    try:
-        async with db.begin_nested():
-            db.add(user)
-            await db.flush()
-        return user
-    except IntegrityError:
-        result = await db.execute(
-            select(User).where(User.firebase_uid == auth_user.uid)
-        )
-        existing = result.scalar_one()
-        return existing
+from app.services.user_service import get_or_create_user, get_user_by_uid
 
 
 async def get_student_profile(
     db: AsyncSession, auth_user: AuthenticatedUser
 ) -> StudentProfileResponse:
     """Fetch the authenticated student's profile without mutating the database."""
-    user_result = await db.execute(
-        select(User).where(User.firebase_uid == auth_user.uid)
-    )
-    user = user_result.scalar_one_or_none()
+    user = await get_user_by_uid(db, auth_user.uid)
     if user is None:
         return StudentProfileResponse(uid=auth_user.uid)
 
@@ -75,7 +44,7 @@ async def upsert_student_profile(
     payload: StudentProfileUpdateRequest,
 ) -> StudentProfileResponse:
     """Create or update the authenticated student's profile."""
-    user = await _get_or_create_user(db, auth_user)
+    user = await get_or_create_user(db, auth_user)
     result = await db.execute(
         select(StudentProfile).where(StudentProfile.user_id == user.id)
     )

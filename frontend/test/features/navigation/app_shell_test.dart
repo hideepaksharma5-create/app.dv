@@ -55,21 +55,6 @@ void main() {
     },
   );
 
-  testWidgets('Profile screen refreshes dialect dropdown when switching to Hindi',
-      (WidgetTester tester) async {
-    await tester.pumpWidget(const ProviderScope(child: StudentsOwnAiApp()));
-
-    await tester.tap(find.text('Profile'));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('हिन्दी (Hindi)'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('प्रोफ़ाइल और सेटिंग्स'), findsOneWidget);
-    expect(find.text('पहाड़ी बोली प्राथमिकता'), findsOneWidget);
-    expect(find.text('चयनित नहीं'), findsWidgets);
-  });
-
   testWidgets('System back returns from Profile tab to Home dashboard', (
     WidgetTester tester,
   ) async {

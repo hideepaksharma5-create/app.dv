@@ -2,12 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:students_own_ai/core/localization/app_strings.dart';
 import 'package:students_own_ai/features/home/presentation/home_dashboard_screen.dart';
-import 'package:students_own_ai/features/modules/domain/learning_module.dart';
-import 'package:students_own_ai/features/modules/presentation/module_workspace_screen.dart';
 import 'package:students_own_ai/features/navigation/domain/dashboard_tab.dart';
 import 'package:students_own_ai/features/navigation/presentation/navigation_provider.dart';
 import 'package:students_own_ai/features/settings/presentation/app_settings_provider.dart';
 import 'package:students_own_ai/features/settings/presentation/profile_settings_screen.dart';
+import 'package:students_own_ai/features/tutor/presentation/tutor_screen.dart';
 
 /// Adaptive navigation shell with Android system back-button handling via PopScope.
 class AppShell extends ConsumerWidget {
@@ -21,8 +20,7 @@ class AppShell extends ConsumerWidget {
     final navState = ref.watch(navigationProvider);
     final strings = AppStrings(settings.language);
 
-    final canPop =
-        navState.tab == DashboardTab.home && navState.selectedModule == null;
+    final canPop = navState.tab == DashboardTab.home;
 
     final destinations = [
       (
@@ -38,18 +36,6 @@ class AppShell extends ConsumerWidget {
         label: strings.navTutor,
       ),
       (
-        tab: DashboardTab.pdfStudio,
-        icon: Icons.picture_as_pdf_outlined,
-        selectedIcon: Icons.picture_as_pdf_rounded,
-        label: strings.navPdf,
-      ),
-      (
-        tab: DashboardTab.progress,
-        icon: Icons.insights_outlined,
-        selectedIcon: Icons.insights_rounded,
-        label: strings.navProgress,
-      ),
-      (
         tab: DashboardTab.profile,
         icon: Icons.person_outline_rounded,
         selectedIcon: Icons.person_rounded,
@@ -58,18 +44,13 @@ class AppShell extends ConsumerWidget {
     ];
 
     final currentIndex = navState.tab.index;
-    final body = _buildTabContent(ref, navState);
+    final body = _buildTabContent(navState);
 
     return PopScope(
       canPop: canPop,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
-        final notifier = ref.read(navigationProvider.notifier);
-        if (navState.tab != DashboardTab.home) {
-          notifier.selectTab(DashboardTab.home);
-        } else if (navState.selectedModule != null) {
-          notifier.clearModuleSelection();
-        }
+        ref.read(navigationProvider.notifier).selectTab(DashboardTab.home);
       },
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -139,28 +120,12 @@ class AppShell extends ConsumerWidget {
     );
   }
 
-  Widget _buildTabContent(WidgetRef ref, NavigationState navState) {
+  Widget _buildTabContent(NavigationState navState) {
     switch (navState.tab) {
       case DashboardTab.home:
-        if (navState.selectedModule != null) {
-          return ModuleWorkspaceScreen(
-            moduleId: navState.selectedModule!,
-            onBack: () {
-              ref.read(navigationProvider.notifier).clearModuleSelection();
-            },
-          );
-        }
         return const HomeDashboardScreen();
       case DashboardTab.tutor:
-        return const ModuleWorkspaceScreen(moduleId: LearningModuleId.tutor);
-      case DashboardTab.pdfStudio:
-        return const ModuleWorkspaceScreen(
-          moduleId: LearningModuleId.pdfStudio,
-        );
-      case DashboardTab.progress:
-        return const ModuleWorkspaceScreen(
-          moduleId: LearningModuleId.progressTracker,
-        );
+        return const TutorScreen();
       case DashboardTab.profile:
         return const ProfileSettingsScreen();
     }

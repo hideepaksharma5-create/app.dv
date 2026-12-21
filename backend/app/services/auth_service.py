@@ -10,5 +10,6 @@ def to_auth_user_response(user: AuthenticatedUser) -> AuthUserResponse:
         uid=user.uid,
         email=user.email,
         name=user.name,
+        auth_provider=user.auth_provider,
         verified=True,
     )

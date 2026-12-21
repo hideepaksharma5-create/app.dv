@@ -34,7 +34,8 @@ client = TestClient(app)
 
 def test_auth_me_returns_503_when_firebase_unconfigured() -> None:
     app.dependency_overrides[get_settings] = lambda: Settings(
-        firebase_project_id="CHANGE_ME"
+        firebase_project_id="CHANGE_ME",
+        allow_dev_auth=False,
     )
     try:
         response = client.get("/api/v1/auth/me")

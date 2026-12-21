@@ -1,4 +1,4 @@
-"""Database and vector extension readiness checks."""
+"""Database, provider readiness, and metrics checks."""
 
 import logging
 
@@ -6,8 +6,9 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import Settings
+from app.core.observability import metrics_registry
 from app.db.session import get_engine
-from app.schemas.health import HealthResponse, ReadinessResponse
+from app.schemas.health import HealthResponse, MetricsResponse, ReadinessResponse
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +23,7 @@ def get_liveness_status(settings: Settings) -> HealthResponse:
 
 
 async def check_database_readiness(settings: Settings) -> ReadinessResponse:
-    """Verify PostgreSQL connectivity and pgvector extension availability."""
+    """Verify PostgreSQL + pgvector readiness independently from AI/Auth readiness."""
     try:
         engine = get_engine()
         async with engine.connect() as conn:
@@ -35,6 +36,9 @@ async def check_database_readiness(settings: Settings) -> ReadinessResponse:
             status="ready" if pgvector_enabled else "degraded",
             database_connected=True,
             pgvector_enabled=pgvector_enabled,
+            firebase_configured=settings.is_firebase_configured,
+            dev_auth_enabled=settings.is_dev_auth_enabled,
+            ai_provider_ready=settings.is_ai_configured,
             detail=None if pgvector_enabled else "pgvector extension is not enabled.",
         )
     except (SQLAlchemyError, OSError) as exc:
@@ -48,5 +52,13 @@ async def check_database_readiness(settings: Settings) -> ReadinessResponse:
             status="unavailable",
             database_connected=False,
             pgvector_enabled=False,
+            firebase_configured=settings.is_firebase_configured,
+            dev_auth_enabled=settings.is_dev_auth_enabled,
+            ai_provider_ready=settings.is_ai_configured,
             detail=detail,
         )
+
+
+def get_metrics_snapshot() -> MetricsResponse:
+    """Return current in-memory request and AI usage counters."""
+    return MetricsResponse(**metrics_registry.snapshot())
