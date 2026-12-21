@@ -15,7 +15,7 @@ void main() {
       expect(find.text('Start studying'), findsOneWidget);
 
       await tester.scrollUntilVisible(
-        find.text('Upcoming Roadmap (Planned)'),
+        find.text('1. Notes & PDF Learning Studio'),
         250,
         scrollable: find.byType(Scrollable).first,
       );
